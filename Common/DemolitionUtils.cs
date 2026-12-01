@@ -49,7 +49,15 @@ namespace SubBuildingDemolitionFix.Common
                 for (int i = 0; i < subObjects.Length; i++)
                 {
                     Entity subObject = subObjects[i].m_SubObject;
-                    if (subObject != Entity.Null && entityManager.Exists(subObject) && collected.Add(subObject))
+                    if (subObject == Entity.Null || !entityManager.Exists(subObject))
+                        continue;
+
+                    // A sub-object buffer can also reference objects owned by a different entity.
+                    if (entityManager.HasComponent<Owner>(subObject)
+                        && entityManager.GetComponentData<Owner>(subObject).m_Owner != entity)
+                        continue;
+
+                    if (collected.Add(subObject))
                     {
                         CollectDescendants(subObject, entityManager, collected);
                     }
