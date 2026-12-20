@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Colossal.Logging;
 using Game;
 using Game.Common;
-using Game.Net;
 using Game.UI.InGame;
 using HarmonyLib;
 using SubBuildingDemolitionFix.Common;
@@ -15,7 +14,7 @@ namespace SubBuildingDemolitionFix.Patches
     /// Harmony patches for Info Panel deletion buttons.
     /// Immediately cascades deletion to all installed upgrades and sub-objects
     /// on the very same frame that the player clicks Delete.
-    /// Also re-enables the Delete action button in the Info Panel for all objects (except aggregates).
+    /// Also re-enables the Delete action button in the Info Panel for static objects and areas.
     /// </summary>
     [HarmonyPatch]
     public static class InfoPanelDeletePatch
@@ -28,9 +27,13 @@ namespace SubBuildingDemolitionFix.Patches
             {
                 Traverse traverse = Traverse.Create(__instance);
                 Entity selectedEntity = traverse.Property("selectedEntity").GetValue<Entity>();
-                if (selectedEntity != Entity.Null && __instance.EntityManager.Exists(selectedEntity))
+                if (selectedEntity != Entity.Null && __instance.EntityManager.Exists(selectedEntity)
+                    && !traverse.Property("deletable").GetValue<bool>())
                 {
-                    traverse.Property("deletable").SetValue(!__instance.EntityManager.HasComponent<Aggregate>(selectedEntity));
+                    // Citizens, vehicles and networks need more cleanup than a Deleted tag, so they keep the game's choice.
+                    traverse.Property("deletable").SetValue(
+                        __instance.EntityManager.HasComponent<Game.Objects.Static>(selectedEntity)
+                        || __instance.EntityManager.HasComponent<Game.Areas.Area>(selectedEntity));
                 }
             }
             catch (Exception ex)
